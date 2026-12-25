@@ -1,5 +1,5 @@
 import { renderComparisons } from './charts.js';
-import { GEOMETRY_URL, INDICATORS, NO_DATA_COLOR, PROFESSIONS } from './config.js';
+import { GEOMETRY_URL, INDICATORS, MUNICIPALITIES_WITH_VIEW, NO_DATA_COLOR, PROFESSIONS } from './config.js';
 import { loadParquet, prepareDataset } from './data.js';
 import { formatValue } from './format.js';
 import { createMap } from './map.js';
@@ -7,7 +7,7 @@ import { createColorScales, gradientCss } from './scales.js';
 
 const ZOOM_STEP = 1.6;
 
-const INDICATOR_COLUMNS = ['name', 'doctors', ...INDICATORS.map(({ property }) => property)];
+const INDICATOR_COLUMNS = ['id', 'name', 'doctors', ...INDICATORS.map(({ property }) => property)];
 const GEOMETRY_COLUMNS = ['name', 'geometry'];
 
 /**
@@ -103,6 +103,9 @@ export function createApp() {
       this.selected = {
         name: municipality.name,
         groupName: municipality.groupName,
+        viewUrl: MUNICIPALITIES_WITH_VIEW.includes(municipality.nis)
+          ? `municipality_view.html?nis=${municipality.nis}&profession=${this.professionKey}`
+          : null,
         countSummary: describeCount(municipality.practitionerCount, PROFESSIONS.find(({ key }) => key === this.professionKey)),
       };
       // Open the popup on the side opposite to the click, so it never hides the municipality.

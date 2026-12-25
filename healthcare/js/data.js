@@ -47,6 +47,7 @@ function createMunicipality(geometryRow, indicatorRow) {
 
   return {
     id: geometryRow.name,
+    nis: indicatorRow.id,
     name: geometryRow.name,
     groupName: 'Belgique',
     practitionerCount: toNumber(indicatorRow.doctors),
@@ -86,7 +87,7 @@ function toNumber(value) {
  * RFC 7946 files use counterclockwise rings. A wrongly wound polygon covers
  * "everything but" the municipality, so we reverse the rings when needed.
  */
-function normalizeWinding(feature) {
+export function normalizeWinding(feature) {
   if (geoArea(feature) <= HEMISPHERE_AREA) return;
 
   const { type, coordinates } = feature.geometry;

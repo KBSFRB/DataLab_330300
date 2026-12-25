@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accessibilité aux soins – fiche communale</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/municipality.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "d3": "https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm",
+          "alpinejs": "https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/+esm",
+          "hyparquet": "https://cdn.jsdelivr.net/npm/hyparquet@1.31.5/+esm",
+          "proj4": "https://cdn.jsdelivr.net/npm/proj4@2.15.0/+esm"
+        }
+      }
+    </script>
+    <script type="module" src="js/municipality.js"></script>
+  </head>
+  <body class="muni-page">
+    <div class="muni-app" x-data="municipality" x-cloak>
+      <header class="app__header">
+        <div>
+          <h1 class="app__title" x-text="name || 'Fiche communale'"></h1>
+          <p class="app__subtitle" x-text="summary"></p>
+        </div>
+        <a class="muni__back" href="./">Retour à la carte de Belgique</a>
+      </header>
+
+      <p class="muni__status" x-show="status !== 'ready'" x-text="message" role="status"></p>
+
+      <main class="muni" x-show="status === 'ready'">
+        <div class="muni__side" x-ref="side">
+          <template x-if="selected">
+            <section class="card" aria-live="polite">
+              <button type="button" class="card__close" @click="select(null)" aria-label="Fermer l’adresse">×</button>
+              <h2 x-text="selected.address"></h2>
+              <p>
+                <span
+                  class="dot"
+                  :class="{ 'dot--secondary': selected.secondary }"
+                  :style="{ '--dot': selected.color }"
+                ></span>
+                <span x-text="selected.meta"></span>
+              </p>
+              <a :href="selected.osm" target="_blank" rel="noopener">Situer sur OpenStreetMap</a>
+            </section>
+          </template>
+
+          <section aria-labelledby="scope-title">
+            <h2 id="scope-title" x-text="scope.title"></h2>
+            <p class="muni__note" x-text="scope.facts"></p>
+            <p class="muni__note" x-show="!sectorId">Cliquez sur un secteur de la carte pour voir ses chiffres.</p>
+            <button type="button" class="muni__reset" x-show="sectorId" @click="selectSector(null)">
+              Revenir à toute la commune
+            </button>
+            <h3>Praticiens</h3>
+            <template x-for="p in professions" :key="p.key">
+              <div class="profession" :class="{ 'profession--active': p.key === professionKey }">
+                <button type="button" @click="professionKey = p.key" :aria-pressed="p.key === professionKey">
+                  <span class="profession__name" x-text="p.label"></span>
+                  <strong x-text="p.count"></strong>
+                  <span class="profession__delta" x-text="p.delta"></span>
+                </button>
+                <dl x-show="p.key === professionKey">
+                  <template x-for="[term, value] in p.details" :key="term">
+                    <div>
+                      <dt x-text="term"></dt>
+                      <dd x-text="value"></dd>
+                    </div>
+                  </template>
+                </dl>
+              </div>
+            </template>
+            <p class="muni__note">
+              Le score 2SFCA (rayon de 3 km) rapporte l’offre de soins à la population qui peut y recourir : plus il est
+              élevé, meilleur est l’accès. Les moyennes belges portent sur les communes, sans pondération par la
+              population.
+            </p>
+          </section>
+
+          <details class="muni__places">
+            <summary
+              x-text="(sectorId ? 'Adresses du secteur' : 'Toutes les adresses') + ' (' + listed.length + ')'"
+            ></summary>
+            <input
+              type="search"
+              x-model="query"
+              placeholder="Chercher une rue ou un établissement"
+              aria-label="Chercher une adresse"
+            />
+            <ul>
+              <template x-for="place in found" :key="place.key">
+                <li>
+                  <button
+                    type="button"
+                    class="place"
+                    :class="{ 'place--active': place.key === selectedKey }"
+                    @click="select(place.key, true); $refs.side.scrollTop = 0"
+                  >
+                    <span
+                      class="dot"
+                      :class="{ 'dot--secondary': place.secondary }"
+                      :style="{ '--dot': place.color }"
+                    ></span>
+                    <span>
+                      <span x-text="place.address"></span>
+                      <small x-text="place.meta + (place.inside ? '' : ', hors commune')"></small>
+                    </span>
+                  </button>
+                </li>
+              </template>
+            </ul>
+            <p class="muni__note" x-show="!found.length">Aucune adresse à afficher.</p>
+          </details>
+        </div>
+
+        <div class="muni__map">
+          <div class="muni__canvas" x-ref="map"></div>
+          <div class="muni__controls">
+            <fieldset class="picker">
+              <legend class="sr-only">Convention</legend>
+              <template x-for="option in statusOptions" :key="option.key">
+                <label class="picker__option">
+                  <input type="radio" name="convention" :value="option.key" x-model="statusKey" />
+                  <span class="picker__label" x-text="option.label"></span>
+                </label>
+              </template>
+            </fieldset>
+            <fieldset class="picker">
+              <legend class="sr-only">Couleur des secteurs</legend>
+              <label class="picker__option"
+                ><input type="radio" name="fill" value="population" x-model="fillKey" /><span class="picker__label"
+                  >Population</span
+                ></label
+              >
+              <label class="picker__option"
+                ><input type="radio" name="fill" value="access" x-model="fillKey" /><span class="picker__label"
+                  >Accessibilité</span
+                ></label
+              >
+            </fieldset>
+          </div>
+          <div class="zoom panel">
+            <button type="button" class="zoom__button" @click="zoom(1.6)" aria-label="Zoom avant">+</button>
+            <button type="button" class="zoom__button" @click="zoom(1 / 1.6)" aria-label="Zoom arrière">−</button>
+            <button type="button" class="zoom__button" @click="resetZoom()" aria-label="Réinitialiser le zoom">
+              ⌂
+            </button>
+          </div>
+          <div class="legend panel">
+            <template x-for="status in legendStatuses" :key="status.key">
+              <p class="legend__no-data">
+                <span class="dot" :style="{ background: status.color }"></span><span x-text="status.name"></span>
+              </p>
+            </template>
+            <p class="legend__no-data"><span class="dot dot--secondary"></span>Adresse secondaire (bord noir)</p>
+            <p class="legend__title" x-text="legend.title"></p>
+            <div class="legend__bar" :style="{ background: legend.gradient }"></div>
+            <div class="legend__labels"><span x-text="legend.min"></span><span x-text="legend.max"></span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -86,6 +86,8 @@
           <button type="button" class="popup__close" @click="closePopup()" aria-label="Fermer">×</button>
         </header>
 
+        <p x-show="selected?.viewUrl"><a class="popup__link" :href="selected?.viewUrl">Voir la fiche de la commune</a></p>
+
         <div class="popup__body" x-ref="charts"></div>
 
         <p class="popup__note">

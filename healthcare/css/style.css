@@ -348,6 +348,11 @@ body {
   color: var(--ink);
 }
 
+.popup__link {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .popup__note {
   margin: 0.4rem 0 0;
   font-size: 0.75rem;

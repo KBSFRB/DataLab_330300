@@ -14,6 +14,10 @@ Les indicateurs sont chargés depuis un fichier par profession, par exemple :
 
 Le chargement et le décodage sont faits dans le navigateur avec hyparquet. Les indicateurs sont associés aux géométries par le nom de la commune. Les géométries sont déjà en WGS84. Les professions et leurs fichiers sont définis dans `js/config.js`.
 
+## Fiche communale
+
+`municipality_view.html?nis=11001` lit les deux fichiers de la commune définis par `MUNICIPALITY_FILES` (`js/config.js`). Pour ajouter une commune, déposer ses fichiers et ajouter son code NIS à `MUNICIPALITIES_WITH_VIEW`.
+
 ## Lancer le site
 
 Les modules ES et `fetch` ne fonctionnent pas depuis `file://` : il faut un serveur HTTP local.

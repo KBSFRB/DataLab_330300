@@ -12,6 +12,15 @@ export const PROFESSIONS = [
   { key: 'sage_femme', label: 'Sages-femmes', file: 'data/municipality_accessibility_3km_sage_femme.parquet', countLabel: 'sage-femme', countLabelPlural: 'sages-femmes' },
 ];
 
+/** Detailed files of one municipality (to be served from an R2 bucket later). */
+export const MUNICIPALITY_FILES = (nis) => ({
+  practitioners: `data/practitioners_mun_${nis}.parquet`,
+  sectors: `data/municipality_${nis}_3km.parquet`,
+});
+
+/** NIS codes for which municipality_view.html has data. */
+export const MUNICIPALITIES_WITH_VIEW = ['11001'];
+
 /** Fill color of municipalities without a value for the selected indicator. */
 export const NO_DATA_COLOR = "#d9dde3";
 
