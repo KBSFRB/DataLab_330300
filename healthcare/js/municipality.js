@@ -1,15 +1,9 @@
 import Alpine from "alpinejs";
 import { geoContains, group, interpolateYlGnBu, mean, scaleSequential, sum } from "d3";
-import proj4 from "proj4";
 import { MUNICIPALITY_FILES, PROFESSIONS } from "./config.js";
 import { loadParquet, normalizeWinding } from "./data.js";
 import { createMunicipalityMap } from "./municipality_map.js";
 import { gradientCss } from "./scales.js";
-
-// Belgian Lambert 2008 (EPSG:3812), the projection of the practitioner points.
-const LAMBERT_2008 =
-  "+proj=lcc +lat_0=50.797815 +lon_0=4.35921583333333 +lat_1=49.8333333333333 " +
-  "+lat_2=51.1666666666667 +x_0=649328 +y_0=665262 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs";
 
 /** `source` is the value of the `profession` column in the practitioner file. */
 const LIST = [
@@ -144,7 +138,8 @@ function createView() {
       this.summary = `Code NIS ${nis}`;
 
       rows = practitioners.map((row) => {
-        const lonLat = proj4(LAMBERT_2008, "WGS84", row.geometry.coordinates);
+        // Practitioner points and sector geometries are both stored in WGS84.
+        const lonLat = row.geometry.coordinates;
         const sector = sectors.find((s) => geoContains(s, lonLat))?.properties;
         return {
           ...row,
