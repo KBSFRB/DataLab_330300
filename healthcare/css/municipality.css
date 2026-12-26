@@ -199,6 +199,13 @@
     vector-effect: non-scaling-stroke;
     pointer-events: none;
 }
+.buffer {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 0.75;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
 .town {
     fill: var(--muted);
     text-anchor: middle;

@@ -1,7 +1,11 @@
 import { geoCentroid, geoMercator, geoPath, group, select, zoom, zoomIdentity } from "d3";
+import { buffer } from "@turf/buffer";
+import { union } from "@turf/union";
+import { normalizeWinding } from "./data.js";
 
 const WIDTH = 800;
 const HEIGHT = 800;
+const BUFFER_KM = [1, 2, 3];
 
 /** Sector map with one dot per practice location. */
 export function createMunicipalityMap(container, { sectors, onSelect, onSector }) {
@@ -26,6 +30,30 @@ export function createMunicipalityMap(container, { sectors, onSelect, onSector }
   const areas = viewport.selectAll("path.sector").data(sectors).join("path").attr("class", "sector").attr("d", path);
   areas.append("title");
   areas.on("click", (event, d) => onSector(d.properties.id));
+
+  // Fine lines at a fixed distance from the municipality.
+  const municipality = union({ type: "FeatureCollection", features: sectors.filter((s) => s.properties.inside) });
+  const buffers = BUFFER_KM.map((km) => {
+    const feature = buffer(municipality, km, { units: "kilometers", steps: 16 });
+    normalizeWinding(feature);
+    // Northernmost point of the line, where its label goes.
+    const rings = feature.geometry.type === "Polygon" ? feature.geometry.coordinates : feature.geometry.coordinates.flat();
+    const top = rings.flat().reduce((a, b) => (b[1] > a[1] ? b : a));
+    return { km, feature, top: projection(top) };
+  });
+  viewport
+    .selectAll("path.buffer")
+    .data(buffers)
+    .join("path")
+    .attr("class", "buffer")
+    .attr("d", (d) => path(d.feature));
+  const bufferLabels = viewport
+    .selectAll("text.buffer-label")
+    .data(buffers)
+    .join("text")
+    .attr("class", "town buffer-label")
+    .attr("transform", (d) => `translate(${d.top})`)
+    .text((d) => `${d.km} km`);
 
   // Boundary of the municipality: edges used by only one of its sectors.
   const edges = new Map();
@@ -62,10 +90,10 @@ export function createMunicipalityMap(container, { sectors, onSelect, onSector }
     (s) => s.properties.town,
   );
   const towns = viewport
-    .selectAll("text")
+    .selectAll("text.neighbour")
     .data([...neighbours])
     .join("text")
-    .attr("class", "town")
+    .attr("class", "town neighbour")
     .attr(
       "transform",
       ([, features]) => `translate(${projection(geoCentroid({ type: "FeatureCollection", features }))})`,
@@ -81,6 +109,7 @@ export function createMunicipalityMap(container, { sectors, onSelect, onSector }
   // Dots and labels keep the same on-screen size at every zoom level.
   function resize() {
     towns.style("font-size", `${14 / scale}px`).style("stroke-width", 3 / scale);
+    bufferLabels.style("font-size", `${12 / scale}px`).style("stroke-width", 3 / scale);
     dots.selectAll("circle").attr("r", (d) => radius(d) / scale);
     ring.attr("display", selected ? null : "none");
     if (selected) {
